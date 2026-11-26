@@ -37,7 +37,7 @@ def fillinIIIF(data, **kwargs):
 
         return data
 
-    if isinstance(data,list):
+    if isinstance(data, list):
         return [fillinIIIF(item, **kwargs) for item in data]
 
     if isinstance(data, dict):
@@ -188,7 +188,9 @@ class IIIF:
         self.verbose = verbose
         self.error = False
 
-        (ok, settings) = readCfg(self.configPath, "iiif", verbose=self.verbose, plain=True)
+        ok, settings = readCfg(
+            self.configPath, "iiif", verbose=self.verbose, plain=True
+        )
 
         if self.verbose != -1:
             console(f"Source information taken from {self.infoDir}")
@@ -225,7 +227,6 @@ class IIIF:
 
         self.manifestDir = manifestDir
 
-
         fileInfoFile = f"{self.infoDir}/files.yml"
 
         if not fileExists(fileInfoFile):
@@ -249,7 +250,7 @@ class IIIF:
                 errors.append(f"Folder {repr(item)} : not a pair")
                 continue
 
-            (folder, fls) = item
+            folder, fls = item
 
             if type(fls) is not list:
                 errors.append(f"Folder {folder} : {repr(fls)} is not a list")
@@ -278,7 +279,7 @@ class IIIF:
         files = self.files
 
         self.manifestLevel = self.settings.get("manifestLevel", "folder")
-        (self.constants, self.templates) = parseIIIF(self.settings, "templates", **kwargs)
+        self.constants, self.templates = parseIIIF(self.settings, "templates", **kwargs)
 
         if verbose > -1:
             console("Parameters passed to manifest generation:")
@@ -348,7 +349,7 @@ class IIIF:
 
         if self.manifestLevel == "folder":
             for folder in files:
-                (thisP, thisI) = self.genPages("pages", folder=folder)
+                thisP, thisI = self.genPages("pages", folder=folder)
                 p += thisP
                 i += thisI
 
@@ -362,7 +363,7 @@ class IIIF:
                 folderI = 0
 
                 for file in fls:
-                    (thisP, thisI) = self.genPages("pages", folder=folder, file=file)
+                    thisP, thisI = self.genPages("pages", folder=folder, file=file)
                     p += thisP
                     i += thisI
 
@@ -472,7 +473,7 @@ class IIIF:
                 for line in rh:
                     fields = line.rstrip("\n").split("\t")
                     p = fields[0]
-                    (w, h) = (int(x) for x in fields[1:3])
+                    w, h = (int(x) for x in fields[1:3])
                     self.sizeInfo.setdefault(kind, {})[p] = (w, h)
                     ws.append(w)
                     hs.append(h)
@@ -549,7 +550,7 @@ class IIIF:
                 console(f"No facs mapping file {facsMappingFile}", error=True)
         else:
             for path, ps in pagesProto.items():
-                (folder, file) = path.split("/")
+                folder, file = path.split("/")
                 file = stripExt(file)
                 pagesDest = pages.setdefault(
                     folder, [] if self.manifestLevel == "folder" else {}
@@ -573,6 +574,7 @@ class IIIF:
             return (0, 0)
 
         zoneBased = self.settings.get("zoneBased", False)
+        skipMissingScans = self.settings.get("skipMissingScans", False)
         sizeInfo = self.sizeInfo.get(kind, {})
         rotateInfo = self.rotateInfo.get(kind, {})
         ext = self.constants.get("ext", "jpg")
@@ -598,13 +600,13 @@ class IIIF:
 
             if zoneBased:
                 if type(p) is str:
-                    (p, region) = (p, "full")
+                    p, region = (p, "full")
                 elif len(p) == 0:
-                    (p, region) = ("NA", "full")
+                    p, region = ("NA", "full")
                 elif len(p) == 1:
-                    (p, region) = (p[0], "full")
+                    p, region = (p[0], "full")
                 else:
-                    (p, region) = p[0:2]
+                    p, region = p[0:2]
             else:
                 region = "full"
 
@@ -617,6 +619,10 @@ class IIIF:
                 self.missingFiles.setdefault(kind, {}).setdefault(
                     file, collections.Counter()
                 )[p] += 1
+
+                if skipMissingScans:
+                    continue
+
                 p = FILE_NOT_FOUND
                 w, h = FILE_NOT_FOUND_SIZES
                 rot = 0
